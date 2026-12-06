@@ -54,8 +54,7 @@ class Database:
         r = cur.fetchone(); conn.close()
         return r if r else (5, 0, 0)
 
-    def get_requests_balance(self, uid):
-        return self.get_user_info(uid)[0]
+    def get_requests_balance(self, uid): return self.get_user_info(uid)[0]
 
     def add_requests(self, uid, cnt):
         conn = self.get_connection(); cur = conn.cursor()
@@ -92,8 +91,7 @@ class Database:
         cur.execute('UPDATE users SET language=? WHERE user_id=?', (lang, uid))
         conn.commit(); conn.close()
 
-    def is_dev(self, uid):
-        return bool(self.get_user_info(uid)[2] == 1)
+    def is_dev(self, uid): return bool(self.get_user_info(uid)[2] == 1)
 
     def set_dev_mode(self, uid, val):
         conn = self.get_connection(); cur = conn.cursor()
@@ -139,7 +137,7 @@ global_functions = {
     "email_search": True, "phone_search": True, "domain_search": True, "payments": True
 }
 
-# ==================== OSINT (УСКОРЕННЫЙ) ====================
+# ==================== OSINT ДВИЖОК ====================
 class OSINTEngine:
     def check_social(self, username):
         results = []
@@ -189,33 +187,29 @@ osint = OSINTEngine()
 
 # ==================== АНИМАЦИИ ====================
 async def matrix_rain(update, title):
-    msg = await update.message.reply_text("```\n[!] INITIALIZING SECURE CONNECTION...\n```", parse_mode=ParseMode.MARKDOWN)
+    msg = await update.message.reply_text("```\n[!] INITIALIZING...\n```", parse_mode=ParseMode.MARKDOWN)
     sym = "01アイウエオ"
     for _ in range(3):
-        line1 = "".join(random.choice(sym) for _ in range(20))
-        line2 = "".join(random.choice(sym) for _ in range(20))
-        await msg.edit_text(f"```\n{line1}\n[ {title} ]\n{line2}\n```", parse_mode=ParseMode.MARKDOWN)
-        await asyncio.sleep(0.05)
-    await msg.delete()
-
-async def hacking_animation(update, title):
-    msg = await update.message.reply_text(f"```\n[{title}] CONNECTING... 0%\n```", parse_mode=ParseMode.MARKDOWN)
-    for i in range(1, 11):
-        bar = "█" * i + "░" * (10 - i)
-        status = random.choice(["BYPASSING", "INJECTING", "DECRYPTING", "TRACING", "DONE"])
-        await msg.edit_text(f"```\n[{title}] {bar} {i*10}%\n> {status}...\n```", parse_mode=ParseMode.MARKDOWN)
+        line = "".join(random.choice(sym) for _ in range(20))
+        await msg.edit_text(f"```\n{line}\n[ {title} ]\n{line}\n```", parse_mode=ParseMode.MARKDOWN)
         await asyncio.sleep(0.04)
     await msg.delete()
 
+async def hacking_animation(update, title):
+    msg = await update.message.reply_text(f"```\n[{title}] 0%\n```", parse_mode=ParseMode.MARKDOWN)
+    for i in range(1, 11):
+        bar = "█" * i + "░" * (10 - i)
+        await msg.edit_text(f"```\n[{title}] {bar} {i*10}%\n```", parse_mode=ParseMode.MARKDOWN)
+        await asyncio.sleep(0.03)
+    await msg.delete()
+
 async def port_scan_animation(update, title):
-    msg = await update.message.reply_text("```\n[NETWORK SCAN] START...\n```", parse_mode=ParseMode.MARKDOWN)
+    msg = await update.message.reply_text("```\n[SCAN] START...\n```", parse_mode=ParseMode.MARKDOWN)
     for _ in range(5):
         t = f"192.168.{random.randint(1, 254)}.{random.randint(1, 254)}"
-        p = random.randint(20, 9999)
-        res = random.choice(["OPEN", "CLOSED", "FILTERED", "VULNERABLE"])
-        em = "🟢" if res == "OPEN" else "🔴" if res == "CLOSED" else "🟡"
-        await msg.edit_text(f"```\n[NETWORK SCAN]\nTarget: {t}\nPort: {p} -> {res} {em}\n```", parse_mode=ParseMode.MARKDOWN)
-        await asyncio.sleep(0.06)
+        res = random.choice(["OPEN", "CLOSED", "VULNERABLE"])
+        await msg.edit_text(f"```\n[SCAN] {t} -> {res}\n```", parse_mode=ParseMode.MARKDOWN)
+        await asyncio.sleep(0.05)
     await msg.delete()
 
 # ==================== ЯЗЫК ====================
@@ -266,25 +260,17 @@ def get_payment_menu():
         [InlineKeyboardButton("👑 1000 ⭐ (VIP 365 дней)", callback_data="pay_1000")]
     ])
 
-# ==================== СТАРТ И ПРИВЕТСТВИЕ ====================
+# ==================== СТАРТ ====================
 async def start(update, context):
     u = update.effective_user
     db.add_user(u.id, u.username or "", u.first_name or "User", u.last_name or "")
-    
     bal, is_vip, is_dev = db.get_user_info(u.id)
     status = "👑 ADMIN" if is_dev else ("💎 VIP" if is_vip else "👤 USER")
     
-    # Красивое приветствие
-    text = (
-        "🔥 *OSINT PRO SYSTEM*\n"
-        "═══════════════════════════\n\n"
-        f"👋 Привет, *{u.first_name}*!\n"
-        f"🆔 Твой ID: `{u.id}`\n"
-        f"📊 Статус: {status}\n"
-        f"⚡ Баланс: *{bal}* запросов\n\n"
-        "Система готова к работе. Выберите операцию из меню ниже:\n"
-        "───────────────────────────"
-    )
+    text = (f"🔥 *OSINT PRO SYSTEM*\n═══════════════════════════\n\n"
+            f"👋 Привет, *{u.first_name}*!\n🆔 ID: `{u.id}`\n"
+            f"📊 Статус: {status}\n⚡ Баланс: *{bal}* запросов\n\n"
+            f"Выберите операцию из меню ниже:\n───────────────────────────")
     await update.message.reply_text(text, parse_mode=ParseMode.MARKDOWN, reply_markup=get_main_menu(u.id))
 
 async def buy(update, context):
@@ -299,24 +285,22 @@ async def handle_message(update, context):
     if db.is_banned(uid):
         await update.message.reply_text("🚫 Вы забанены."); return
 
+    # Сброс состояния при нажатии навигации
+    if text in [l["back"], l["main"], l["dev_menu"], l["settings"]]:
+        context.user_data['state'] = 'main'
+
     if text == DEV_PASSWORD:
         db.set_dev_mode(uid, 1)
         await update.message.reply_text("✅ *ADMIN MODE АКТИВИРОВАН!*", parse_mode=ParseMode.MARKDOWN, reply_markup=get_main_menu(uid)); return
 
     if text == l["back"]:
         await update.message.reply_text(l["main"], reply_markup=get_main_menu(uid)); return
-
     if text == l["settings"]:
         await update.message.reply_text("⚙️ *НАСТРОЙКИ*", parse_mode=ParseMode.MARKDOWN, reply_markup=get_settings_menu(uid)); return
-
     if text == l["language"]:
-        await update.message.reply_text("📌 *Выберите язык:*", parse_mode=ParseMode.MARKDOWN,
-            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🇷🇺 Русский", callback_data="lang_ru")],
-                                               [InlineKeyboardButton("🇬🇧 English", callback_data="lang_en")]])); return
-
+        await update.message.reply_text("📌 *Выберите язык:*", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🇷🇺 Русский", callback_data="lang_ru")], [InlineKeyboardButton("🇬🇧 English", callback_data="lang_en")]])); return
     if text == l["dev_mode"]:
-        if db.is_dev(uid):
-            await update.message.reply_text("✅ Уже активен!", reply_markup=get_main_menu(uid)); return
+        if db.is_dev(uid): await update.message.reply_text("✅ Уже активен!", reply_markup=get_main_menu(uid)); return
         await update.message.reply_text("🔑 *Введите пароль:*", parse_mode=ParseMode.MARKDOWN)
         context.user_data['state'] = 'dev_password'; return
 
@@ -324,8 +308,7 @@ async def handle_message(update, context):
         if text == DEV_PASSWORD:
             db.set_dev_mode(uid, 1)
             await update.message.reply_text("✅ *ADMIN MODE АКТИВИРОВАН!*", parse_mode=ParseMode.MARKDOWN, reply_markup=get_main_menu(uid))
-        else:
-            await update.message.reply_text("❌ Неверный пароль!")
+        else: await update.message.reply_text("❌ Неверный пароль!")
         context.user_data['state'] = 'main'; return
 
     # --- АДМИН ПАНЕЛЬ ---
@@ -337,12 +320,9 @@ async def handle_message(update, context):
         if text == "📊 STATS":
             total, vips, devs, bans = db.get_stats()
             rep = (f"📊 *СТАТИСТИКА СИСТЕМЫ*\n═══════════════════════════\n"
-                   f"👥 Всего юзеров: *{total}*\n"
-                   f"💎 VIP: *{vips or 0}*\n"
-                   f"👑 Админов: *{devs or 0}*\n"
-                   f"🚫 В бане: *{bans or 0}*\n")
+                   f"👥 Всего юзеров: *{total}*\n💎 VIP: *{vips or 0}*\n"
+                   f"👑 Админов: *{devs or 0}*\n🚫 В бане: *{bans or 0}*\n")
             await update.message.reply_text(rep, parse_mode=ParseMode.MARKDOWN, reply_markup=get_dev_menu(uid)); return
-            
         if text == "👥 ALL USERS":
             users = db.get_all_users()
             if not users: await update.message.reply_text("Пусто"); return
@@ -350,30 +330,22 @@ async def handle_message(update, context):
             await update.message.reply_text(f"📋 *ПОСЛЕДНИЕ 20 ЮЗЕРОВ*\n{rep}", parse_mode=ParseMode.MARKDOWN, reply_markup=get_dev_menu(uid)); return
             
         if text == "🔍 SEARCH USER":
-            await update.message.reply_text("Введите ID или юзернейм:")
-            context.user_data['state'] = 'dev_search'; return
+            await update.message.reply_text("Введите ID или юзернейм:"); context.user_data['state'] = 'dev_search'; return
         if text == "🚫 BAN":
-            await update.message.reply_text("Введите ID для бана:")
-            context.user_data['state'] = 'dev_ban'; return
+            await update.message.reply_text("Введите ID для бана:"); context.user_data['state'] = 'dev_ban'; return
         if text == "✅ UNBAN":
-            await update.message.reply_text("Введите ID для разбана:")
-            context.user_data['state'] = 'dev_unban'; return
+            await update.message.reply_text("Введите ID для разбана:"); context.user_data['state'] = 'dev_unban'; return
         if text == "➕ GIVE REQUESTS":
-            await update.message.reply_text("Введите ID:")
-            context.user_data['state'] = 'dev_add_requests'; return
+            await update.message.reply_text("Введите ID:"); context.user_data['state'] = 'dev_add_requests'; return
         if text == "👑 GIVE VIP":
-            await update.message.reply_text("Введите ID:")
-            context.user_data['state'] = 'dev_vip'; return
+            await update.message.reply_text("Введите ID:"); context.user_data['state'] = 'dev_vip'; return
         if text == "🕵️ PROBIV INFO":
-            await update.message.reply_text("Введите данные для пробива:")
-            context.user_data['state'] = 'probiv'; return
+            await update.message.reply_text("Введите данные для пробива:"); context.user_data['state'] = 'probiv'; return
         if text == "👻 GHOST TRAIL":
-            await update.message.reply_text("Введите ник/email:")
-            context.user_data['state'] = 'ghost_trail'; return
+            await update.message.reply_text("Введите ник/email:"); context.user_data['state'] = 'ghost_trail'; return
         if text == l["exit_dev"]:
             db.set_dev_mode(uid, 0)
-            await update.message.reply_text("🔙 Вы вышли из админа.", reply_markup=get_main_menu(uid))
-            context.user_data['state'] = 'main'; return
+            await update.message.reply_text("🔙 Вы вышли из админа.", reply_markup=get_main_menu(uid)); context.user_data['state'] = 'main'; return
 
     # --- АДМИН ДЕЙСТВИЯ ---
     if context.user_data.get('state') == 'dev_search':
@@ -399,8 +371,7 @@ async def handle_message(update, context):
             context.user_data['target_user'] = int(text)
             await update.message.reply_text("Введите количество:")
             context.user_data['state'] = 'dev_add_requests_count'
-        except:
-            await update.message.reply_text("❌ Неверный ID!", reply_markup=get_dev_menu(uid)); context.user_data['state'] = 'dev'
+        except: await update.message.reply_text("❌ Неверный ID!", reply_markup=get_dev_menu(uid)); context.user_data['state'] = 'dev'
         return
 
     if context.user_data.get('state') == 'dev_add_requests_count':
@@ -422,8 +393,8 @@ async def handle_message(update, context):
         await matrix_rain(update, "PROBIV")
         soc = osint.check_social(target.replace("@", ""))
         await update.message.reply_text(
-            f"🕵️ *ПРОБИВ: {target}*\n═══════════════════\n\n"
-            f"🌐 Соцсети:\n" + "\n".join([f"├ {r['platform']}: {r['status']} {r.get('url','')}" for r in soc]),
+            f"🕵️ *ПРОБИВ: {target}*\n═══════════════════\n\n🌐 Соцсети:\n" + 
+            "\n".join([f"├ {r['platform']}: {r['status']} {r.get('url','')}" for r in soc]),
             parse_mode=ParseMode.MARKDOWN, reply_markup=get_dev_menu(uid), disable_web_page_preview=True)
         context.user_data['state'] = 'dev'; return
 
@@ -479,7 +450,7 @@ async def handle_message(update, context):
         t = text.strip().replace("@", "")
         await matrix_rain(update, "DEEP SCAN"); await hacking_animation(update, "BREACH"); await port_scan_animation(update, "SCAN")
         soc = osint.check_social(t)
-        report = f"🕵️ *DEEP SCAN: @{t}*\n═══════════════════\n\n👤 *ПРОФИЛЬ*\n└ Риск: {random.randint(10,95)}%\n\n🌐 *СОЦСЕТИ*\n"
+        report = f"🕵️ *DEEP SCAN: @{t}*\n═══════════════════\n\n🌐 *СОЦСЕТИ*\n"
         for r in soc: report += f"├ {r['platform']}: {r['status']} {r.get('url','')}\n"
         await update.message.reply_text(report, parse_mode=ParseMode.MARKDOWN, disable_web_page_preview=True)
         await update.message.reply_text(l["main"], reply_markup=get_main_menu(uid)); context.user_data['state'] = 'main'; return
@@ -498,8 +469,7 @@ async def handle_message(update, context):
         info = osint.get_geo_ip(text.strip())
         if info:
             lat, lon = info['lat'], info['lon']
-            report = f"🌍 *ГЕО IP: {info['ip']}*\n═══════════════════\n\n📍 Страна: {info['country']}\n🏙️ Город: {info['city']}\n🏢 ISP: {info['isp']}\n🛰️ Коорд: `{lat}, {lon}`\n\n"
-            report += f"🔗 [Maps](https://www.google.com/maps?q={lat},{lon})"
+            report = f"🌍 *ГЕО IP: {info['ip']}*\n═══════════════════\n\n📍 Страна: {info['country']}\n🏙️ Город: {info['city']}\n🏢 ISP: {info['isp']}\n🛰️ Коорд: `{lat}, {lon}`\n\n🔗 [Maps](https://www.google.com/maps?q={lat},{lon})"
             await update.message.reply_text(report, parse_mode=ParseMode.MARKDOWN, disable_web_page_preview=True)
         else: await update.message.reply_text("❌ Неверный IP")
         await update.message.reply_text(l["main"], reply_markup=get_main_menu(uid)); context.user_data['state'] = 'main'; return
@@ -512,9 +482,7 @@ async def handle_message(update, context):
             r = requests.get(f"https://haveibeenpwned.com/api/v3/breachedaccount/{email}", headers={"User-Agent": "OSINT-Bot"}, timeout=3)
             leak = f"⚠️ УТЕЧКИ" if r.status_code == 200 else ("✅ Чисто" if r.status_code == 404 else "⚠️ Лимит API")
         except: leak = "⚠️ Ошибка"
-        report = f"📧 *EMAIL ОТЧЕТ*\n═══════════════════\n\n📧 `{email}`\n🖼️ Gravatar: {'✅' if info['exists'] else '❌'}\n"
-        if info['exists']: report += f"🔗 [Аватар]({info['avatar_url']})\n"
-        report += f"\n🛡️ *Утечки:* {leak}"
+        report = f"📧 *EMAIL ОТЧЕТ*\n═══════════════════\n\n📧 `{email}`\n🖼️ Gravatar: {'✅' if info['exists'] else '❌'}\n\n🛡️ *Утечки:* {leak}"
         await update.message.reply_text(report, parse_mode=ParseMode.MARKDOWN, disable_web_page_preview=True)
         await update.message.reply_text(l["main"], reply_markup=get_main_menu(uid)); context.user_data['state'] = 'main'; return
 
@@ -537,40 +505,27 @@ async def handle_message(update, context):
         await update.message.reply_text(report, parse_mode=ParseMode.MARKDOWN, disable_web_page_preview=True)
         await update.message.reply_text(l["main"], reply_markup=get_main_menu(uid)); context.user_data['state'] = 'main'; return
 
-# ==================== ИНЛАЙН КНОПКИ (УПРАВЛЕНИЕ ФУНКЦИЯМИ) ====================
+# ==================== ИНЛАЙН КНОПКИ ====================
 async def handle_callback(update, context):
     q = update.callback_query; await q.answer()
     uid = q.from_user.id; d = q.data
     
-    if d == "lang_ru": db.update_language(uid, "ru")
-    elif d == "lang_en": db.update_language(uid, "en")
+    if d == "lang_ru": db.update_language(uid, "ru"); await q.edit_message_text("✅ Язык: Русский"); return
+    elif d == "lang_en": db.update_language(uid, "en"); await q.edit_message_text("✅ Language: English"); return
     elif d.startswith("pay_"): await process_payment(update, context); return
     
-    elif d == "toggle_menu":
+    elif d == "toggle_menu" or d.startswith("toggle_"):
         if not db.is_dev(uid): return
+        if d.startswith("toggle_"):
+            fn = d.replace("toggle_", "")
+            if fn in global_functions: global_functions[fn] = not global_functions[fn]
         kb = []
         for k, v in global_functions.items():
-            status = "✅" if v else "❌"
-            kb.append([InlineKeyboardButton(f"{status} {k}", callback_data=f"toggle_{k}")])
-        await q.edit_message_text("🛠️ *Управление функциями*\nНажмите на функцию, чтобы переключить:", 
-                                  parse_mode=ParseMode.MARKDOWN, reply_markup=InlineKeyboardMarkup(kb))
+            kb.append([InlineKeyboardButton(f"{'✅' if v else '❌'} {k}", callback_data=f"toggle_{k}")])
+        try:
+            await q.edit_message_text("🛠️ *Управление функциями*\nНажмите на функцию для переключения:", parse_mode=ParseMode.MARKDOWN, reply_markup=InlineKeyboardMarkup(kb))
+        except: pass
         return
-
-    elif d.startswith("toggle_"):
-        if not db.is_dev(uid): return
-        fn = d.replace("toggle_", "")
-        if fn in global_functions:
-            global_functions[fn] = not global_functions[fn]
-        kb = []
-        for k, v in global_functions.items():
-            status = "✅" if v else "❌"
-            kb.append([InlineKeyboardButton(f"{status} {k}", callback_data=f"toggle_{k}")])
-        await q.edit_message_text("🛠️ *Управление функциями*\nНажмите на функцию, чтобы переключить:", 
-                                  parse_mode=ParseMode.MARKDOWN, reply_markup=InlineKeyboardMarkup(kb))
-        return
-
-    await q.edit_message_text("✅ Обновлено!", parse_mode=ParseMode.MARKDOWN)
-    await q.message.reply_text("📋 Меню", reply_markup=get_main_menu(uid))
 
 # ==================== ПЛАТЕЖИ ====================
 async def process_payment(update, context):
